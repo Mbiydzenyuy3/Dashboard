@@ -1,6 +1,8 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
-  BarChart,
+  BarChart as RechartsBarChart,
   Bar,
   XAxis,
   YAxis,
@@ -8,31 +10,22 @@ import {
   Tooltip,
   ResponsiveContainer,
   AreaChart,
-  Area,
-  PieChart,
-  Pie,
-  Cell
+  Area
 } from "recharts";
 import {
   Users,
   UserCheck,
   Eye,
-  LogOut,
   TrendingUp,
-  Search,
-  Bell,
   Menu,
   Activity,
   Plus,
   Globe,
-  Settings,
   ChevronRight,
-  Database,
   RefreshCcw,
   CheckCircle2,
   Clock,
   Zap,
-  Layout,
   ShieldCheck,
   MousePointer2,
   AlertTriangle,
@@ -40,16 +33,17 @@ import {
   Sun,
   Moon,
   Monitor,
-  Laptop
+  Laptop,
+  Layout
 } from "lucide-react";
 import { INITIAL_PROJECTS, MOCK_CHART_HISTORY } from "./constants";
 import { AppProject, TrackingEvent } from "./types";
 import StatsCard from "./components/StatsCard";
 import FloatingChat from "./components/FloatingChat";
 import TrackingWizard from "./components/TrackingWizard";
+import LandingPage from "./components/LandingPage";
 import {
   getAnalyticsForProject,
-  fetchRealtimeEvents,
   refreshAnalytics
 } from "./services/analyticsService";
 
@@ -57,7 +51,8 @@ const COLORS = ["#6366f1", "#8b5cf6", "#ec4899", "#f43f5e", "#f97316"];
 
 type Theme = "light" | "dark" | "system";
 
-const App: React.FC = () => {
+// Dashboard Component
+const Dashboard: React.FC = () => {
   const [projects, setProjects] = useState<AppProject[]>(INITIAL_PROJECTS);
   const [activeProjectId, setActiveProjectId] = useState<string>(
     INITIAL_PROJECTS[0].id
@@ -74,7 +69,6 @@ const App: React.FC = () => {
   const [backendAvailable, setBackendAvailable] = useState<boolean>(false);
   const [isLoadingAnalytics, setIsLoadingAnalytics] = useState<boolean>(true);
 
-  // Defaulting to 'light' instead of 'system' to satisfy request
   const [theme, setTheme] = useState<Theme>(
     () => (localStorage.getItem("kith-theme") as Theme) || "light"
   );
@@ -153,12 +147,10 @@ const App: React.FC = () => {
   }, [fetchRealAnalytics]);
 
   // REAL-TIME ANALYTICS ENGINE
-  // Simulates live incoming data while waiting for real data from backend
   useEffect(() => {
     const simulationInterval = setInterval(() => {
-      // Only simulate if we don't have real backend data yet
       if (backendAvailable) {
-        return; // Stop simulation when real data is available
+        return;
       }
 
       const eventTypes: TrackingEvent["type"][] = [
@@ -221,10 +213,7 @@ const App: React.FC = () => {
   const handleSyncAll = () => {
     setIsSyncingAll(true);
     setShowSyncSuccess(false);
-
-    // Fetch fresh real data
     fetchRealAnalytics();
-
     setTimeout(() => {
       setIsSyncingAll(false);
       setLastGlobalSync(new Date());
@@ -300,9 +289,11 @@ const App: React.FC = () => {
               <Zap size={22} fill='white' />
             </div>
             {isSidebarOpen && (
-              <h1 className='font-black text-xl tracking-tighter text-slate-900 dark:text-white uppercase'>
-                KITH<span className='text-indigo-600'>LIVE</span>
-              </h1>
+              <Link to='/'>
+                <h1 className='font-black text-xl tracking-tighter text-slate-900 dark:text-white uppercase'>
+                  APPS<span className='text-indigo-600'>MONITOR</span>
+                </h1>
+              </Link>
             )}
           </div>
 
@@ -415,7 +406,6 @@ const App: React.FC = () => {
           </div>
 
           <div className='flex items-center gap-4'>
-            {/* Improved Familiar Theme Toggle */}
             <button
               onClick={toggleTheme}
               className='flex items-center gap-3 px-3 py-2 bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 rounded-2xl hover:bg-slate-200 dark:hover:bg-slate-800 transition-all border border-transparent hover:border-slate-200 dark:hover:border-slate-700'
@@ -487,7 +477,7 @@ const App: React.FC = () => {
                     , install our lightweight monitoring script.
                   </p>
                 </div>
-                <Database
+                <Terminal
                   size={200}
                   className='absolute bottom-[-50px] right-[-50px] text-white/10'
                 />
@@ -881,6 +871,18 @@ const App: React.FC = () => {
         </div>
       )}
     </div>
+  );
+};
+
+// Main App with Router
+const App: React.FC = () => {
+  return (
+    <Router>
+      <Routes>
+        <Route path='/' element={<LandingPage />} />
+        <Route path='/dashboard' element={<Dashboard />} />
+      </Routes>
+    </Router>
   );
 };
 
