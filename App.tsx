@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate
+} from "react-router-dom";
 import { Link } from "react-router-dom";
 import {
   BarChart as RechartsBarChart,
@@ -34,29 +39,51 @@ import {
   Moon,
   Monitor,
   Laptop,
-  Layout
+  Layout,
+  LogOut
 } from "lucide-react";
-import { INITIAL_PROJECTS, MOCK_CHART_HISTORY } from "./constants";
+import { MOCK_CHART_HISTORY } from "./constants";
 import { AppProject, TrackingEvent } from "./types";
 import StatsCard from "./components/StatsCard";
 import FloatingChat from "./components/FloatingChat";
 import TrackingWizard from "./components/TrackingWizard";
 import LandingPage from "./components/LandingPage";
+import AuthModal from "./components/AuthModule";
+import { AuthProvider, useAuth } from "./components/contexts/AuthContext";
 import {
   getAnalyticsForProject,
-  refreshAnalytics
+  refreshAnalytics,
+  fetchProjects
 } from "./services/analyticsService";
 
 const COLORS = ["#6366f1", "#8b5cf6", "#ec4899", "#f43f5e", "#f97316"];
 
 type Theme = "light" | "dark" | "system";
 
+// Protected Route Component
+const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className='min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950'>
+        <div className='w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin'></div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to='/' replace />;
+  }
+
+  return <>{children}</>;
+};
+
 // Dashboard Component
 const Dashboard: React.FC = () => {
-  const [projects, setProjects] = useState<AppProject[]>(INITIAL_PROJECTS);
-  const [activeProjectId, setActiveProjectId] = useState<string>(
-    INITIAL_PROJECTS[0].id
-  );
+  const { logout, user } = useAuth();
+  const [projects, setProjects] = useState<AppProject[]>([]);
+  const [activeProjectId, setActiveProjectId] = useState<string>("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [newAppUrl, setNewAppUrl] = useState("");
@@ -74,7 +101,8 @@ const Dashboard: React.FC = () => {
   );
 
   const activeProject =
-    projects.find((p) => p.id === activeProjectId) || projects[0];
+    projects.find((p) => p.id === activeProjectId) ||
+    (projects.length > 0 ? projects[0] : null);
 
   // Refined Theme Logic
   useEffect(() => {
@@ -106,6 +134,22 @@ const Dashboard: React.FC = () => {
       return () => mediaQuery.removeEventListener("change", handleChange);
     }
   }, [theme]);
+
+  // Fetch projects from backend on mount
+  useEffect(() => {
+    const loadProjects = async () => {
+      try {
+        const fetchedProjects = await fetchProjects();
+        if (fetchedProjects.length > 0) {
+          setProjects(fetchedProjects);
+          setActiveProjectId(fetchedProjects[0].id);
+        }
+      } catch (error) {
+        console.warn("Failed to fetch projects:", error);
+      }
+    };
+    loadProjects();
+  }, []);
 
   // Fetch real analytics data for the active project
   const fetchRealAnalytics = useCallback(async () => {
@@ -359,6 +403,16 @@ const Dashboard: React.FC = () => {
                 <span className='font-bold text-sm'>SDK Wizard</span>
               )}
             </button>
+
+            <button
+              onClick={logout}
+              className='w-full flex items-center gap-3 p-3 rounded-xl transition-all text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/10'
+            >
+              <LogOut size={20} />
+              {isSidebarOpen && (
+                <span className='font-bold text-sm'>Sign Out</span>
+              )}
+            </button>
           </div>
         </div>
       </aside>
@@ -378,7 +432,7 @@ const Dashboard: React.FC = () => {
             <div className='h-8 w-px bg-slate-100 dark:bg-slate-800'></div>
             <div>
               <h2 className='text-xl font-black text-slate-900 dark:text-white tracking-tight'>
-                {activeProject.name}
+                {activeProject?.name || "No Projects"}
               </h2>
               <div className='flex items-center gap-3 mt-1'>
                 <span className='flex items-center gap-1.5 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider'>
@@ -390,7 +444,7 @@ const Dashboard: React.FC = () => {
                 </span>
                 <span className='w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700'></span>
                 <span className='text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider'>
-                  PID: {activeProject.trackingId}
+                  PID: {activeProject?.trackingId || "N/A"}
                 </span>
                 {backendAvailable && (
                   <>
@@ -406,6 +460,15 @@ const Dashboard: React.FC = () => {
           </div>
 
           <div className='flex items-center gap-4'>
+            <div className='hidden md:flex items-center gap-2 px-3 py-1.5 bg-slate-100 dark:bg-slate-900 rounded-full'>
+              <div className='w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-white text-xs font-bold'>
+                {user?.name?.charAt(0) || "U"}
+              </div>
+              <span className='text-xs font-bold text-slate-600 dark:text-slate-300 pr-2'>
+                {user?.name || "User"}
+              </span>
+            </div>
+
             <button
               onClick={toggleTheme}
               className='flex items-center gap-3 px-3 py-2 bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 rounded-2xl hover:bg-slate-200 dark:hover:bg-slate-800 transition-all border border-transparent hover:border-slate-200 dark:hover:border-slate-700'
@@ -516,7 +579,7 @@ const Dashboard: React.FC = () => {
                 <TrackingWizard trackingId={activeProject.trackingId} />
               </div>
             </div>
-          ) : (
+          ) : activeProject ? (
             <div className='space-y-8'>
               {/* LIVE ANALYTICS HEADER */}
               <div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
@@ -821,6 +884,26 @@ const Dashboard: React.FC = () => {
                 </div>
               </div>
             </div>
+          ) : (
+            <div className='flex flex-col items-center justify-center py-20 text-center'>
+              <div className='w-20 h-20 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-6'>
+                <Globe size={40} className='text-slate-400' />
+              </div>
+              <h3 className='text-2xl font-black text-slate-900 dark:text-white mb-2'>
+                No Projects Yet
+              </h3>
+              <p className='text-slate-500 dark:text-slate-400 mb-8 max-w-md'>
+                Add your first application to start tracking real analytics
+                data.
+              </p>
+              <button
+                onClick={() => setShowAddModal(true)}
+                className='flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-bold transition-all'
+              >
+                <Plus size={20} />
+                Add Your First App
+              </button>
+            </div>
           )}
         </div>
       </main>
@@ -875,14 +958,32 @@ const Dashboard: React.FC = () => {
 };
 
 // Main App with Router
-const App: React.FC = () => {
+const AppContent: React.FC = () => {
+  const { isAuthModalOpen } = useAuth();
+
   return (
     <Router>
       <Routes>
         <Route path='/' element={<LandingPage />} />
-        <Route path='/dashboard' element={<Dashboard />} />
+        <Route
+          path='/dashboard'
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
+      {isAuthModalOpen && <AuthModal />}
     </Router>
+  );
+};
+
+const App: React.FC = () => {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   );
 };
 

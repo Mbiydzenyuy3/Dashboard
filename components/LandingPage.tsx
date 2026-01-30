@@ -14,10 +14,15 @@ import {
   Eye,
   MousePointer2,
   Clock,
-  Target
+  Target,
+  User
 } from "lucide-react";
+import { useAuth } from "../components/contexts/AuthContext";
+import { Link } from "react-router-dom";
 
 const LandingPage: React.FC = () => {
+  const { isAuthenticated, openAuthModal, user } = useAuth();
+
   const scrollToSection = (sectionId: string) => {
     const element = document.getElementById(sectionId);
     if (element) {
@@ -58,13 +63,24 @@ const LandingPage: React.FC = () => {
               Why AppsMonitor?
             </button>
           </div>
-          <a
-            href='/dashboard'
-            className='flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold transition-all shadow-lg shadow-indigo-200 dark:shadow-none hover:scale-105'
-          >
-            Get Started
-            <ArrowRight size={16} />
-          </a>
+
+          {isAuthenticated ? (
+            <Link
+              to='/dashboard'
+              className='flex items-center gap-2 px-6 py-2.5 bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-200 text-white dark:text-slate-900 rounded-2xl text-sm font-bold transition-all shadow-lg hover:scale-105'
+            >
+              <User size={16} />
+              {user?.name || "Dashboard"}
+            </Link>
+          ) : (
+            <button
+              onClick={openAuthModal}
+              className='flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold transition-all shadow-lg shadow-indigo-200 dark:shadow-none hover:scale-105'
+            >
+              Get Started
+              <ArrowRight size={16} />
+            </button>
+          )}
         </div>
       </nav>
 
@@ -86,13 +102,23 @@ const LandingPage: React.FC = () => {
               AI-powered insights to improve your application.
             </p>
             <div className='flex flex-col sm:flex-row items-center justify-center gap-4'>
-              <a
-                href='/dashboard'
-                className='flex items-center gap-3 px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-lg font-bold transition-all shadow-xl shadow-indigo-200 dark:shadow-none hover:scale-105'
-              >
-                Get Started Free
-                <ArrowRight size={20} />
-              </a>
+              {isAuthenticated ? (
+                <Link
+                  to='/dashboard'
+                  className='flex items-center gap-3 px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-lg font-bold transition-all shadow-xl shadow-indigo-200 dark:shadow-none hover:scale-105'
+                >
+                  Go to Dashboard
+                  <ArrowRight size={20} />
+                </Link>
+              ) : (
+                <button
+                  onClick={openAuthModal}
+                  className='flex items-center gap-3 px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-lg font-bold transition-all shadow-xl shadow-indigo-200 dark:shadow-none hover:scale-105'
+                >
+                  Get Started Free
+                  <ArrowRight size={20} />
+                </button>
+              )}
               <a
                 href='#features'
                 className='flex items-center gap-3 px-8 py-4 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-2xl text-lg font-bold transition-all border border-slate-200 dark:border-slate-800'
@@ -317,13 +343,23 @@ const LandingPage: React.FC = () => {
           </div>
 
           <div className='text-center mt-12'>
-            <a
-              href='/dashboard'
-              className='inline-flex items-center gap-3 px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-lg font-bold transition-all shadow-xl shadow-indigo-200 dark:shadow-none hover:scale-105'
-            >
-              Start Tracking Now
-              <ArrowRight size={20} />
-            </a>
+            {isAuthenticated ? (
+              <Link
+                to='/dashboard'
+                className='inline-flex items-center gap-3 px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-lg font-bold transition-all shadow-xl shadow-indigo-200 dark:shadow-none hover:scale-105'
+              >
+                Go to Dashboard
+                <ArrowRight size={20} />
+              </Link>
+            ) : (
+              <button
+                onClick={openAuthModal}
+                className='inline-flex items-center gap-3 px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-lg font-bold transition-all shadow-xl shadow-indigo-200 dark:shadow-none hover:scale-105'
+              >
+                Start Tracking Now
+                <ArrowRight size={20} />
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -472,13 +508,23 @@ const LandingPage: React.FC = () => {
                 analytics. Get started in minutes, no credit card required.
               </p>
               <div className='flex flex-col sm:flex-row items-center justify-center gap-4'>
-                <a
-                  href='/dashboard'
-                  className='flex items-center gap-3 px-8 py-4 bg-white text-indigo-600 hover:bg-indigo-50 rounded-2xl text-lg font-bold transition-all shadow-xl hover:scale-105'
-                >
-                  Get Started Free
-                  <ArrowRight size={20} />
-                </a>
+                {isAuthenticated ? (
+                  <Link
+                    to='/dashboard'
+                    className='flex items-center gap-3 px-8 py-4 bg-white text-indigo-600 hover:bg-indigo-50 rounded-2xl text-lg font-bold transition-all shadow-xl hover:scale-105'
+                  >
+                    Go to Dashboard
+                    <ArrowRight size={20} />
+                  </Link>
+                ) : (
+                  <button
+                    onClick={openAuthModal}
+                    className='flex items-center gap-3 px-8 py-4 bg-white text-indigo-600 hover:bg-indigo-50 rounded-2xl text-lg font-bold transition-all shadow-xl hover:scale-105'
+                  >
+                    Get Started Free
+                    <ArrowRight size={20} />
+                  </button>
+                )}
                 <button className='px-8 py-4 bg-indigo-500 hover:bg-indigo-400 text-white rounded-2xl text-lg font-bold transition-all border-2 border-indigo-400'>
                   Contact Sales
                 </button>

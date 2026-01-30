@@ -10,17 +10,13 @@ import {
   ChartDataPoint,
   DropoutData
 } from "../types";
-import {
-  INITIAL_PROJECTS,
-  MOCK_CHART_HISTORY,
-  DROPOUT_POINTS
-} from "../constants";
+import { DROPOUT_POINTS } from "../constants";
 
 // Use environment variable or default to localhost
 const API_BASE_URL =
   typeof process !== "undefined" && process.env?.VITE_API_URL
     ? process.env.VITE_API_URL
-    : "http://localhost:3001/api/v1";
+    : "http://localhost:3003/api/v1";
 
 interface AnalyticsSummary {
   metrics: {
@@ -85,7 +81,7 @@ export async function fetchAnalyticsSummary(
         uniqueUsers: data.metrics.uniqueUsers,
         totalSessions: data.metrics.totalSessions
       },
-      trafficHistory: data.trafficHistory || MOCK_CHART_HISTORY,
+      trafficHistory: data.trafficHistory || [],
       topPages: data.topPages || [],
       eventBreakdown: data.eventBreakdown || {},
       dropoutPoints:
@@ -137,11 +133,20 @@ export async function getAnalyticsForProject(project: AppProject): Promise<{
     };
   }
 
-  // Fall back to mock data
+  // If no real data, return empty/default state
   return {
-    analytics: project.analytics,
-    recentEvents: project.recentEvents,
-    chartData: MOCK_CHART_HISTORY
+    analytics: project.analytics || {
+      dailyActiveUsers: 0,
+      monthlyActiveUsers: 0,
+      yearlyActiveUsers: 0,
+      totalVisitors: 0,
+      authenticatedUsers: 0,
+      avgSessionDuration: "0s",
+      bounceRate: "0%",
+      dropoutPoints: []
+    },
+    recentEvents: [],
+    chartData: []
   };
 }
 
@@ -203,10 +208,10 @@ export async function fetchProjects(): Promise<AppProject[]> {
     }));
   } catch (error) {
     console.warn(
-      "[Analytics] Failed to fetch projects, using defaults:",
+      "[Analytics] Failed to fetch projects, backend unavailable:",
       error
     );
-    return INITIAL_PROJECTS;
+    return [];
   }
 }
 
